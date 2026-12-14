@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIL Attendance Manager</title>
+<style>
+:root{--navy:#14243a;--blue:#2457a7;--bg:#f3f6fb;--line:#e3e9f2;--muted:#65748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.5 Arial,sans-serif;color:#172338}
+header{background:linear-gradient(120deg,#14243a,#2457a7);color:white;padding:25px max(20px,calc((100% - 1100px)/2))}
+header h1{margin:0;font-size:25px}header p{margin:5px 0 0;color:#dbe7fb}
+main{max-width:1100px;margin:22px auto;padding:0 16px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #1723380a}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:27px;margin-top:7px;color:#14243a}
+.layout{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:16px}.panel h2{font-size:18px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:13px;margin:10px 0 5px}input{width:100%;padding:11px;border:1px solid #ccd6e4;border-radius:8px;font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#eaf0f8;color:#203b60}button.danger{background:#fff0f0;color:#a32929}button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.hint{color:var(--muted);font-size:12px}
+.progress{height:10px;background:#e8edf5;border-radius:99px;overflow:hidden;margin:9px 0}.bar{height:100%;background:#19a36b;width:0}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);background:#f8fafd}
+td .mini{padding:6px 8px;font-size:12px;margin-right:4px}.empty{text-align:center;color:var(--muted);padding:24px}
+footer{max-width:1100px;margin:20px auto 35px;padding:0 16px;color:var(--muted);font-size:12px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
+@media(max-width:420px){.grid{gap:8px}.stat strong{font-size:22px}.card,.panel{padding:13px}}
+@media print{header{background:white;color:#111;padding:10px 0}header p{color:#333}body{background:white}main{max-width:none;margin:0}.grid,.layout>.panel:first-child,.actions,.no-print,footer{display:none!important}.layout{display:block}.panel{box-shadow:none;border:0;padding:0}.tablewrap{overflow:visible}table{min-width:0}th,td{font-size:10px;padding:6px}}
+</style>
+</head>
+<body>
+<header><h1>SIL Attendance Manager</h1><p>Student Internship / Supervised Industrial Learning • Time In & Time Out Tracker</p></header>
+<main>
+<section class="grid">
+ <div class="card stat"><small>Total rendered time</small><strong id="total">0h 0m</strong></div>
+ <div class="card stat"><small>Required hours</small><strong id="requiredLabel">486h</strong></div>
+ <div class="card stat"><small>Remaining time</small><strong id="remaining">486h 0m</strong></div>
+ <div class="card stat"><small>Attendance days</small><strong id="days">0</strong></div>
+</section>
+<div class="panel" style="margin-top:14px">
+ <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>Internship progress</b><b id="percent">0%</b></div>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <label for="required">Required SIL hours</label><input id="required" type="number" min="1" value="486" style="max-width:180px">
+</div>
+<section class="layout">
+ <div class="panel">
+  <h2 id="formTitle">Add attendance</h2>
+  <form id="attendanceForm">
+   <label for="date">Date</label><input id="date" type="date" required>
+   <div class="row"><div><label for="timeIn">Time In</label><input id="timeIn" type="time" value="08:00" required></div>
+   <div><label for="timeOut">Time Out</label><input id="timeOut" type="time" value="17:00" required></div></div>
+   <label for="breakMinutes">Unpaid break (minutes)</label><input id="breakMinutes" type="number" min="0" value="60">
+   <p class="hint" id="preview">Today's work time: 8h 0m</p>
+   <div class="actions"><button id="saveBtn" type="submit">Save attendance</button><button class="secondary" type="button" id="cancelEdit" hidden>Cancel edit</button></div>
+  </form>
+  <p class="hint">The system saves entries automatically in this browser. Export your Excel backup regularly.</p>
+ </div>
+ <div class="panel">
+  <h2>Attendance records</h2>
+  <div class="actions no-print" style="margin:0 0 12px">
+   <button type="button" id="exportExcel">Export Excel (.xlsx)</button>
+   <button class="secondary" type="button" id="importExcel">Import Excel</button>
+   <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+   <button class="secondary" type="button" id="pdf">Print / Save PDF</button>
+  </div>
+  <p class="hint no-print">Excel export creates a workbook you can keep or submit. PDF uses your browser's Print → Save as PDF.</p>
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Time In</th><th>Time Out</th><th>Break</th><th>Hours</th><th class="no-print">Actions</th></tr></thead><tbody id="records"></tbody></table></div>
+  <div id="empty" class="empty">No attendance records yet. Add your first entry.</div>
+ </div>
+</section>
+</main>
+<footer>Tip: Use the same browser and device to see locally saved records. Keep exported Excel files as backups. Clearing browser data or changing devices may remove local records.</footer>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const KEY='silAttendanceRecords_v1', SETTINGS='silAttendanceSettings_v1';
+let records=load(), editingId=null;
+const $=id=>document.getElementById(id);
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(records));render()}
+function mins(t){if(!t||!/^\d{2}:\d{2}$/.test(t))return NaN;let [h,m]=t.split(':').map(Number);return h*60+m}
+function duration(r){let a=mins(r.timeIn),b=mins(r.timeOut);if(!Number.isFinite(a)||!Number.isFinite(b))return 0;if(b<a)b+=1440;return Math.max(0,b-a-(Number(r.breakMinutes)||0))}
+function fmt(m){return `${Math.floor(m/60)}h ${m%60}m`}
+function totalMinutes(){return records.reduce((s,r)=>s+duration(r),0)}
+function required(){return Math.max(1,Number($('required').value)||486)}
+function render(){
+ records.sort((a,b)=>a.date.localeCompare(b.date));
+ const total=totalMinutes(), goal=required(), remaining=Math.max(0,goal*60-total), pct=Math.min(100,total/(goal*60)*100);
+ $('total').textContent=fmt(total);$('requiredLabel').textContent=goal+'h';$('remaining').textContent=fmt(remaining);$('days').textContent=records.length;
+ $('percent').textContent=pct.toFixed(1)+'%';$('bar').style.width=pct+'%';
+ $('records').innerHTML=records.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.timeIn)}</td><td>${esc(r.timeOut)}</td><td>${Number(r.breakMinutes)||0}m</td><td><b>${fmt(duration(r))}</b></td><td class="no-print"><button class="mini secondary" onclick="editRecord('${r.id}')">Edit</button><button class="mini danger" onclick="deleteRecord('${r.id}')">Delete</button></td></tr>`).join('');
+ $('empty').style.display=records.length?'none':'block';
+ localStorage.setItem(SETTINGS,JSON.stringify({required:goal}));
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function calculatePreview(){let a=mins($('timeIn').value),b=mins($('timeOut').value);if(b<a)b+=1440;let d=Math.max(0,b-a-(Number($('breakMinutes').value)||0));$('preview').textContent='Calculated work time: '+fmt(d)}
+['timeIn','timeOut','breakMinutes'].forEach(id=>$(id).addEventListener('input',calculatePreview));
+$('required').addEventListener('input',render);
+$('attendanceForm').addEventListener('submit',e=>{
+ e.preventDefault();let item={id:editingId||String(Date.now()),date:$('date').value,timeIn:$('timeIn').value,timeOut:$('timeOut').value,breakMinutes:Number($('breakMinutes').value)||0};
+ if(duration(item)<=0){alert('Please check the time in, time out, and break duration.');return}
+ let duplicate=records.find(r=>r.date===item.date&&r.id!==editingId);if(duplicate&&!confirm('A record already exists for this date. Replace it?'))return;
+ if(duplicate)records=records.filter(r=>r.id!==duplicate.id);
+ if(editingId)records=records.map(r=>r.id===editingId?item:r);else records.push(item);
+ resetForm();persist();
+});
+function resetForm(){editingId=null;$('attendanceForm').reset();$('timeIn').value='08:00';$('timeOut').value='17:00';$('breakMinutes').value='60';$('formTitle').textContent='Add attendance';$('saveBtn').textContent='Save attendance';$('cancelEdit').hidden=true;calculatePreview()}
+window.editRecord=id=>{let r=records.find(x=>x.id===id);if(!r)return;editingId=id;$('date').value=r.date;$('timeIn').value=r.timeIn;$('timeOut').value=r.timeOut;$('breakMinutes').value=r.breakMinutes;$('formTitle').textContent='Edit attendance';$('saveBtn').textContent='Update attendance';$('cancelEdit').hidden=false;calculatePreview();window.scrollTo({top:0,behavior:'smooth'})};
+window.deleteRecord=id=>{if(confirm('Delete this attendance record?')){records=records.filter(r=>r.id!==id);persist()}};
+$('cancelEdit').onclick=resetForm;
+$('exportExcel').onclick=()=>{
+ if(!window.XLSX){alert('Excel library needs an internet connection. Try again while online.');return}
+ const data=records.map(r=>({'Date':r.date,'Time In':r.timeIn,'Time Out':r.timeOut,'Break Minutes':Number(r.breakMinutes)||0,'Rendered Minutes':duration(r),'Rendered Hours':(duration(r)/60).toFixed(2)}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data), 'Attendance');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['SIL Attendance Summary'],['Total rendered minutes',totalMinutes()],['Total rendered hours',(totalMinutes()/60).toFixed(2)],['Required hours',required()],['Remaining hours',(Math.max(0,required()*60-totalMinutes())/60).toFixed(2)]]),'Summary');
+ XLSX.writeFile(wb,'SIL_Attendance_'+new Date().toISOString().slice(0,10)+'.xlsx');
+};
+$('importExcel').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(!window.XLSX)throw Error('Excel import needs an internet connection.');let wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.includes('Attendance')?'Attendance':wb.SheetNames[0]]);let incoming=rows.map(x=>({id:String(Date.now())+Math.random(),date:String(x.Date||x.date||''),timeIn:String(x['Time In']||x.timeIn||''),timeOut:String(x['Time Out']||x.timeOut||''),breakMinutes:Number(x['Break Minutes']??x.breakMinutes??0)})).filter(r=>r.date&&r.timeIn&&r.timeOut&&duration(r)>0);let map=new Map(records.map(r=>[r.date,r]));incoming.forEach(r=>map.set(r.date,r));records=[...map.values()];persist();alert(incoming.length+' valid record(s) imported. Dates already present were replaced.')}catch(err){alert('Could not import file: '+err.message)}e.target.value=''};
+$('pdf').onclick=()=>window.print();
+let settings={};try{settings=JSON.parse(localStorage.getItem(SETTINGS)||'{}')}catch{}if(settings.required)$('required').value=settings.required;
+$('date').value=new Date().toLocaleDateString('en-CA');calculatePreview();render();
+</script>
+</body></html>
